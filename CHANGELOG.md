@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.0.0 (2026-12-04)
+
+### Features
+
+- Server skills natively over MCP
+  ([`6e1924c`](https://github.com/thomasbuchinger/buc-mcp/commit/6e1924caa4d6e4546c25eb3edf188c43b4080539))
+
+
 ## v0.14.0 (2026-08-27)
 
 ### Chores
