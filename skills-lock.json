@@ -16,7 +16,7 @@
     "tdd": {
       "source": "thomasbuchinger/buc-mcp",
       "sourceType": "github",
-      "skillPath": "skills/coding/mattpocock_tdd/SKILL.md",
+      "skillPath": "skills/coding/mattpocock/tdd/SKILL.md",
       "computedHash": "f1a4e8d136bf2fb5613e2017cd0fdfef3f471b67a03b6e1446483668f62748d3"
     }
   }

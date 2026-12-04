@@ -12,14 +12,13 @@ esac
 MODEL_API_URL="${MODEL_API_URL:-http://10.0.0.190:32434/v1}"
 
 CLIENT_AGENT=""
-MCP_SESSION_ID=""
 
 help() {
     cat <<'HELP'
 Usage: sync.sh
 
 Sync AI Code-Agent configs from server.
-Modes: Skills, MCP configs, Models
+Modes: MCP configs, Models
 
 Requires: curl, jq
 Models mode: yq
@@ -60,10 +59,8 @@ detect_agent() {
 resolve_path() {
     local kind="$1"
     case "$CLIENT_AGENT:$kind" in
-        claude:skills) echo ".claude/skills" ;;
         claude:config) echo ".claude/mcp.json" ;;
         claude:config-key) echo "mcpServers" ;;
-        *:skills) echo ".agents/skills" ;;
         *:config) echo ".agents/opencode.json" ;;
         *:config-key) echo "mcp" ;;
     esac
@@ -189,111 +186,6 @@ select_skills() {
 # Multi-select model ids from stdin; $1 = newline-separated pre-selected ids.
 select_models() {
     _select_multi "$(cat)" "${1:-}"
-}
-
-_extract_json() {
-    echo "$1" | sed -n 's/^data: //p' | head -1 | tr -d '\r'
-}
-
-_mcp_post() {
-    local json_payload="$1"
-    curl -s -X POST "$SERVER_URL/buc-skills/mcp" \
-        -H "Content-Type: application/json" \
-        -H "Accept: application/json, text/event-stream" \
-        ${MCP_SESSION_ID:+-H "Mcp-Session-Id: $MCP_SESSION_ID"} \
-        -d "$json_payload" 2>/dev/null
-}
-
-session_init() {
-    MCP_SESSION_ID=""
-
-    local raw
-    raw=$(curl -s -i -X POST "$SERVER_URL/buc-skills/mcp" \
-        -H "Content-Type: application/json" \
-        -H "Accept: application/json, text/event-stream" \
-        -D - \
-        -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"sync","version":"1.0"}}}' 2>/dev/null)
-    [[ -z "$raw" ]] && return 1
-
-    MCP_SESSION_ID=$(echo "$raw" | grep -i 'mcp-session-id' | head -1 | awk '{print $2}' | tr -d '\r\n')
-    [[ -z "$MCP_SESSION_ID" ]] && return 1
-
-    _mcp_post '{"jsonrpc":"2.0","method":"notifications/initialized"}' >/dev/null || true
-    return 0
-}
-
-# Fetch all resource URIs from the MCP server in one call.
-fetch_resource_uris() {
-    local response json
-    response=$(_mcp_post '{"jsonrpc":"2.0","id":1,"method":"resources/list","params":{}}')
-    json=$(_extract_json "$response")
-    [[ -z "$json" ]] && return 1
-    echo "$json" | jq -r '.result.resources[]?.uri'
-}
-
-read_resource_content() {
-    local resource_uri="$1"
-    local response json
-    response=$(_mcp_post "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/read\",\"params\":{\"uri\":\"$resource_uri\"}}")
-    json=$(_extract_json "$response")
-    [[ -z "$json" ]] && return 1
-    echo "$json" | jq -r '.result.contents[0].text // .result.content // empty'
-}
-
-write_file() {
-    local path="$1"
-    local content="$2"
-    mkdir -p "$(dirname "$path")"
-    printf '%s\n' "$content" > "$path"
-}
-
-sync_file() {
-    local resource_uri="$1"
-    local local_path="$2"
-    local conflict="$3"
-
-    local remote_content
-    remote_content=$(read_resource_content "$resource_uri")
-    if [[ -z "$remote_content" ]]; then
-        log "error" "Failed to read resource: $resource_uri"
-        return 1
-    fi
-
-    if [[ ! -f "$local_path" ]]; then
-        case "$conflict" in
-            dry-run)
-                echo "=== New file: $local_path ==="
-                echo "$remote_content"
-                ;;
-            *)
-                echo "Writing new file: $local_path"
-                write_file "$local_path" "$remote_content"
-                ;;
-        esac
-        return 0
-    fi
-
-    local local_content
-    local_content=$(cat "$local_path")
-    if [[ "$local_content" == "$remote_content" ]]; then
-        echo "Identical: $local_path"
-        return 0
-    fi
-
-    case "$conflict" in
-        sync)
-            echo "=== $local_path differs (skipping) ==="
-            log "warn" "File differs. Skipping to avoid overwriting local changes."
-            ;;
-        dry-run)
-            echo "=== $local_path would differ ==="
-            diff "$local_path" <(echo "$remote_content") 2>&1 || true
-            ;;
-        force)
-            echo "[force] Writing $local_path"
-            write_file "$local_path" "$remote_content"
-            ;;
-    esac
 }
 
 merge_configs() {
@@ -430,61 +322,6 @@ sync_model_main() {
 
 # --- Mode entry points ---
 
-sync_skill_main() {
-    local conflict
-    conflict=$(prompt "Choose conflict resolution" \
-        "sync:sync (skip differing)" \
-        "dry-run:dry-run (preview only)" \
-        "force:force (overwrite)") || exit 1
-
-    if ! session_init; then
-        log "error" "Failed to initialize MCP session"
-        exit 1
-    fi
-    echo "Session established."
-
-    detect_agent
-    echo "Detected agent: $CLIENT_AGENT"
-
-    local agent_skills_dir
-    agent_skills_dir=$(resolve_path skills)
-    echo "Skills directory: $agent_skills_dir"
-
-    echo "Fetching available skills..."
-    local uris skill_list
-    uris=$(fetch_resource_uris)
-    skill_list=$(sed 's|^skill://||' <<< "$uris" | cut -d/ -f1 | sed '/^$/d' | sort -u)
-    if [[ -z "$skill_list" ]]; then
-        log "error" "No skills found"
-        exit 1
-    fi
-
-    echo "Selecting skills..."
-    local selected
-    selected=$(select_skills <<< "$skill_list")
-    if [[ -z "$selected" ]]; then
-        log "error" "No skills selected"
-        exit 1
-    fi
-
-    echo "Syncing skills to $agent_skills_dir..."
-    local skill_name resource_uri local_path
-    while IFS= read -r skill_name; do
-        [[ -z "$skill_name" ]] && continue
-        echo ""
-        echo "=== Syncing skill: $skill_name ==="
-        while IFS= read -r resource_uri; do
-            [[ -z "$resource_uri" ]] && continue
-            local_path="$agent_skills_dir/$skill_name/${resource_uri#skill://"$skill_name"/}"
-            [[ "$local_path" == */_manifest ]] && continue
-            sync_file "$resource_uri" "$local_path" "$conflict"
-        done <<< "$(grep "^skill://$skill_name/" <<< "$uris" || true)"
-    done <<< "$selected"
-
-    echo ""
-    echo "Sync complete!"
-}
-
 sync_mcp_main() {
     local conflict
     conflict=$(prompt "Choose conflict resolution" \
@@ -556,12 +393,10 @@ main() {
 
     local mode
     mode=$(prompt "Choose sync mode" \
-        "skills:Skills" \
         "mcp:MCP configs" \
         "models:Models") || exit 1
 
     case "$mode" in
-        skills) sync_skill_main ;;
         mcp) sync_mcp_main ;;
         models) sync_model_main ;;
     esac

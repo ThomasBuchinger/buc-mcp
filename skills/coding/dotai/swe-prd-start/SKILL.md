@@ -36,7 +36,7 @@ You are helping initiate active implementation work on a specific Product Requir
 **Skip detection if recent conversation shows:**
 - **Recent PRD work discussed** - "We just worked on PRD 29", "Just completed PRD update", etc.
 - **Specific PRD mentioned** - "PRD #X", "MCP Prompts PRD", etc.
-- **PRD-specific commands used** - Recent use of `/prd-update-progress`, `/prd-start` with specific PRD
+- **PRD-specific commands used** - Recent use of `/swe-prd-update-decisions`, `/swe-prd-start` with specific PRD
 - **Clear work context** - Discussion of specific features, tasks, or requirements for a known PRD
 
 **If context is clear:**
@@ -161,7 +161,7 @@ This command should:
 - ✅ Validate that the PRD is ready for development work
 - ✅ Assign the GitHub issue to the current user to prevent duplicate work
 - ✅ Set up proper implementation context (branch, environment)
-- ✅ Hand off to `/dotai-prd-next` for task identification
+- ✅ Hand off to `/swe-prd-next` for task identification
 - ✅ Bridge the gap between PRD planning and development setup
 
 ## Notes

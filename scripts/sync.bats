@@ -3,7 +3,6 @@ setup() {
     export SYNC_STDIN=1
     SERVER_URL="http://test:8000"
     CLIENT_AGENT=""
-    MCP_SESSION_ID=""
     TEST_DIR=$(mktemp -d)
     cd "$TEST_DIR"
 }
@@ -62,24 +61,6 @@ teardown() {
 
 # --- resolve_path ---
 
-@test "resolve_path returns .agents/skills for opencode skills" {
-    CLIENT_AGENT="opencode"
-    run resolve_path skills
-    [[ "$output" == ".agents/skills" ]]
-}
-
-@test "resolve_path returns .claude/skills for claude skills" {
-    CLIENT_AGENT="claude"
-    run resolve_path skills
-    [[ "$output" == ".claude/skills" ]]
-}
-
-@test "resolve_path defaults to .agents/skills for unknown agent" {
-    CLIENT_AGENT="unknown"
-    run resolve_path skills
-    [[ "$output" == ".agents/skills" ]]
-}
-
 @test "resolve_path returns .agents/opencode.json for opencode config" {
     CLIENT_AGENT="opencode"
     run resolve_path config
@@ -102,20 +83,6 @@ teardown() {
     CLIENT_AGENT="claude"
     run resolve_path config-key
     [[ "$output" == "mcpServers" ]]
-}
-
-# --- write_file ---
-
-@test "write_file creates directory and writes content" {
-    write_file "sub/test.txt" "hello world"
-    [[ -f "sub/test.txt" ]]
-    [[ "$(cat sub/test.txt)" == "hello world" ]]
-}
-
-@test "write_file overwrites existing file" {
-    write_file "test.txt" "first"
-    write_file "test.txt" "second"
-    [[ "$(cat test.txt)" == "second" ]]
 }
 
 # --- log ---
@@ -253,179 +220,6 @@ teardown() {
 
     result=$(echo "2 0" | _select_multi $'a\nb\nc' $'b' 2>/dev/null)
     [[ -z "$result" ]]
-}
-
-# --- fetch_resource_uris ---
-
-@test "fetch_resource_uris lists all resource uris" {
-    MCP_SESSION_ID="test-session"
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"resources":[{"uri":"skill://mattpocock-tdd/SKILL.md"},{"uri":"skill://mattpocock-tdd/resources/tests.md"},{"uri":"skill://kubernetes-yaml/SKILL.md"}]}}\n'
-    }
-    export -f curl
-
-    run fetch_resource_uris
-    [[ "$status" -eq 0 ]]
-    [[ "$(echo "$output" | wc -l)" -eq 3 ]]
-    echo "$output" | grep -q "skill://mattpocock-tdd/resources/tests.md"
-    echo "$output" | grep -q "skill://kubernetes-yaml/SKILL.md"
-}
-
-@test "fetch_resource_uris fails on empty response" {
-    function curl() { echo ""; }
-    export -f curl
-
-    run fetch_resource_uris
-    [[ "$status" -ne 0 ]]
-}
-
-@test "read_resource_content extracts content from MCP response" {
-    MCP_SESSION_ID="test-session"
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"# Test Skill\\n\\nSome content"}]}}\n'
-    }
-    export -f curl
-
-    run read_resource_content "skill://test/SKILL.md"
-    [[ "$status" -eq 0 ]]
-    echo "$output" | grep -q "Test Skill"
-}
-
-# --- session_init ---
-
-@test "session_init sends initialize and extracts mcp-session-id" {
-    function curl() {
-        if echo "$*" | grep -q "initialize"; then
-            echo "HTTP/1.1 200 OK"
-            echo "mcp-session-id: test-session-abc"
-            echo "content-type: application/json"
-            echo ""
-            echo '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}'
-        else
-            echo ""
-        fi
-    }
-    export -f curl
-
-    session_init
-    [[ "$MCP_SESSION_ID" == "test-session-abc" ]]
-}
-
-@test "session_init fails when no session id returned" {
-    function curl() {
-        echo "HTTP/1.1 200 OK"
-        echo ""
-        echo '{"jsonrpc":"2.0","id":1,"result":{}}'
-    }
-    export -f curl
-
-    run session_init
-    [[ "$status" -ne 0 ]]
-    [[ -z "$MCP_SESSION_ID" ]]
-}
-
-# --- sync_file with dry-run ---
-
-@test "sync_file with dry-run shows diff for existing differing file" {
-    MCP_SESSION_ID="test-session"
-
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"new content"}]}}\n'
-    }
-    export -f curl
-
-    mkdir -p test
-    echo "old content" > test/file.txt
-
-    run sync_file "skill://test/SKILL.md" "test/file.txt" "dry-run"
-    echo "$output" | grep -q "would differ"
-}
-
-@test "sync_file with dry-run shows new file content" {
-    MCP_SESSION_ID="test-session"
-
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"new content"}]}}\n'
-    }
-    export -f curl
-
-    run sync_file "skill://test/SKILL.md" "test/new.txt" "dry-run"
-    echo "$output" | grep -q "New file"
-    echo "$output" | grep -q "new content"
-}
-
-# --- sync_file with force ---
-
-@test "sync_file with force overwrites existing file" {
-    MCP_SESSION_ID="test-session"
-
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"new content"}]}}\n'
-    }
-    export -f curl
-
-    mkdir -p test
-    echo "old content" > test/file.txt
-
-    run sync_file "skill://test/SKILL.md" "test/file.txt" "force"
-    [[ "$(cat test/file.txt)" == "new content" ]]
-}
-
-@test "sync_file with force writes new file" {
-    MCP_SESSION_ID="test-session"
-
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"new content"}]}}\n'
-    }
-    export -f curl
-
-    run sync_file "skill://test/SKILL.md" "test/new_file.txt" "force"
-    [[ "$(cat test/new_file.txt)" == "new content" ]]
-}
-
-# --- sync_file with sync ---
-
-@test "sync_file with sync skips differing file" {
-    MCP_SESSION_ID="test-session"
-
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"new content"}]}}\n'
-    }
-    export -f curl
-
-    mkdir -p test
-    echo "old content" > test/file.txt
-
-    run sync_file "skill://test/SKILL.md" "test/file.txt" "sync"
-    echo "$output" | grep -q "differs (skipping)"
-    [[ "$(cat test/file.txt)" == "old content" ]]
-}
-
-@test "sync_file with sync writes identical file" {
-    MCP_SESSION_ID="test-session"
-
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"same content"}]}}\n'
-    }
-    export -f curl
-
-    mkdir -p test
-    echo "same content" > test/file.txt
-
-    run sync_file "skill://test/SKILL.md" "test/file.txt" "sync"
-    echo "$output" | grep -q "Identical"
-}
-
-@test "sync_file with sync writes new file" {
-    MCP_SESSION_ID="test-session"
-
-    function curl() {
-        printf 'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"contents":[{"uri":"skill://test/SKILL.md","text":"new content"}]}}\n'
-    }
-    export -f curl
-
-    run sync_file "skill://test/SKILL.md" "test/new_file.txt" "sync"
-    [[ "$(cat test/new_file.txt)" == "new content" ]]
 }
 
 # --- merge_configs ---

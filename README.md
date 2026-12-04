@@ -1,33 +1,36 @@
 # BUC-MCP
 
-This is my collection of prompts/skills/tools related to AI agents.
+This is my collection of skills/tools related to AI agents.
 
 AI Agents rely a lot on local client configuration. While most features are supported by most Agent-Harnesses they all assume stuff to be in different directories. This project aims be a Toolbox for AI Agent configuration:
 
-- **Centralize Prompts/Skills**: Collect Prompts and Skills in a central place and provide them over the MCP protocol
+- **Centralize Skills**: Collect Skills in a central place and serve them over the MCP Skills extension (SEP-2640)
 - **Categorize**: Keep the Agent context focused, by providing use-case specific collection of Tools
-- **Glue Code**: Skills over MCP are not well supported by clients yet. Therefore "invokeable Skills" are exposed as prompts
-- **Configuration Mangement**: 
+- **Configuration Mangement**: sync models and MCP server configuration
 
 | MCP Endpoint          | Description |
 |-----------------------|-------------|
-| `/buc-coding/mcp`     | Prompts and Skills for writing feature-specs |
+| `/buc-coding/mcp`     | Skills for writing feature-specs |
 | `/buc-kubernetes/mcp` | Skills for troubleshooting and handling Kubernetes Manifests (DevOps focused) |
 | `/buc-context7/mcp`   | proxy to `https://mcp.context7.com/mcp`, because envoy has problems with their HTTPS-Cert |
-| `/buc-skills/mcp`     | Skills over MCP isn't well supported by clients yet. This MCP exposes skills to be downloaded into the clients skills/ directory|
+
+Skills require a client that supports the MCP Skills extension. Clients without it see the
+skill files as `skill://` resources, but cannot invoke a skill by name.
+
+## Skills
+
+Skills live at `skills/<category>/<source>/<skill>/SKILL.md`:
 
 ## Configuration Management
 
 This MCP server provides a script to update agent client configuration:
 
-* **Skills**: Can be managed through the script or the `skills` nix package via devbox
 * **MCP Server**: Update the MCP server configuration (currently only Opencode)
-* **Models**: 
+* **Models**: sync available models for agent that don's support discovery
 
 ```shell
 curl https://buc-mcp.10.0.0.190.nip.io/sync.sh | bash
 ```
- (Skills, MCP Server, Models). Skills can be managed through the script or the `skills` nix package via devbox
 
 ### Recommended skills
 
@@ -53,10 +56,10 @@ skills ...
                     │  FastAPI Parent App         │
                     │                             │
   Client ──────────►│  /buc-coding/mcp ───────────┼──► FastMCP "buc-coding"
-  picks endpoint    │     (prompts + skills)      │
+  picks endpoint    │     (skills/coding)         │
   (coding/k8s/ctx)  │                             │
                     │  /buc-kubernetes/mcp ───────┼──► FastMCP "buc-kubernetes"
-                    │     (prompts + skills)      │
+                    │     (skills/kubernetes)     │
                     │                             │
                     │  /buc-context7/mcp ─────────┼──► FastMCP "buc-context7"
                     │     │                       │

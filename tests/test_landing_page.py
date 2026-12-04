@@ -40,14 +40,18 @@ def test_section_skills(client):
     response = client.get("/sections/skills")
     assert response.status_code == 200
     assert "hx-get" in response.text
-    # should contain at least one category
-    assert "skills" in response.text or "coding" in response.text
+    # the three-level layout yields one entry per skill category
+    assert "/sections/skills/coding" in response.text
+    assert "/sections/skills/kubernetes" in response.text
 
 
-def test_section_skills_category(client):
-    response = client.get("/sections/skills/coding-passive")
+def test_section_skills_category_lists_every_source(client):
+    """Skills live at <category>/<source>/<skill>, so a category spans sources."""
+    response = client.get("/sections/skills/coding")
     assert response.status_code == 200
     assert "skill-link" in response.text
+    assert "grill-me" in response.text  # source: mattpocock
+    assert "frontend-design" in response.text  # source: anthropic
 
 
 def test_section_skill_view(client):

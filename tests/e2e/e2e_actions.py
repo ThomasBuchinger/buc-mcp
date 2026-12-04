@@ -16,6 +16,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 from fastmcp import Client
+from fastmcp.skills.client import SkillsClientExtension
 from httpx import ASGITransport, AsyncClient
 
 from src.server import app
@@ -70,21 +71,19 @@ def get_e2emcpclient(server_name: str = "buc-coding") -> Client:
     """Get a dedicated MCP client connected to a named buc-mcp sub-server.
 
     Args:
-        server_name: one of "buc-coding", "buc-kubernetes", "buc-skills",
-            "buc-personal", or "buc-context7".
+        server_name: one of "buc-coding", "buc-kubernetes", "buc-personal",
+            or "buc-context7".
     """
     from src.mcp import (
         coding,
         context7,
         kubernetes,
         mcp_personal,
-        syncSkill,
     )
 
     servers = {
         "buc-coding": coding,
         "buc-kubernetes": kubernetes,
-        "buc-skills": syncSkill,
         "buc-personal": mcp_personal,
         "buc-context7": context7,
     }
@@ -93,13 +92,13 @@ def get_e2emcpclient(server_name: str = "buc-coding") -> Client:
             f"Unknown buc-mcp server: {server_name!r}. "
             f"Known: {sorted(servers)}"
         )
-    return Client(servers[server_name])
+    return Client(servers[server_name], extensions=[SkillsClientExtension()])
 
 
-async def fetch_prompts(client: Client):
-    """List all prompts exposed by the connected MCP server."""
+async def fetch_skills(client: Client):
+    """List all skills exposed by the connected MCP server via the Skills extension."""
     async with client:
-        return await client.list_prompts()
+        return await client.list_skills()
 
 
 async def fetch_resources(client: Client):
@@ -114,10 +113,10 @@ async def fetch_tools(client: Client):
         return await client.list_tools()
 
 
-async def read_prompt(client: Client, name: str):
-    """Read a specific prompt by name."""
+async def read_skill(client: Client, uri: str):
+    """Read a skill and all of its files by its SKILL.md URI."""
     async with client:
-        return await client.get_prompt(name)
+        return await client.read_skill(uri)
 
 
 async def read_resource(client: Client, uri: str):
@@ -135,8 +134,8 @@ async def call_tool(client: Client, name: str, arguments: dict | None = None):
 # --- mapping helpers: translate raw results into readable names ---
 
 
-def map_prompts_result_to_names(prompts) -> list[str]:
-    return [p.name for p in prompts]
+def map_skills_to_names(skills) -> list[str]:
+    return [s.frontmatter.name for s in skills]
 
 
 def map_resources_to_uris(resources) -> list[str]:

@@ -1,25 +1,25 @@
-# BUC-MCP: Central Prompt & Skills Server
+# BUC-MCP: Central Skills Server
 
 ## Overview
 
-BUC-MCP is a multi-server MCP endpoint platform built on FastAPI. It exposes shared Prompts and Skills for Coding and Kubernetes agents, plus proxied upstream MCP servers, through three URL paths: `/buc-coding/mcp` (prompts + skills), `/buc-kubernetes/mcp` (prompts + skills), and `/buc-context7/mcp` (Context7 tools). A parent FastAPI app hosts all three FastMCP instances on distinct URL paths, enabling clients to select which set of tools they need.
+BUC-MCP is a multi-server MCP endpoint platform built on FastAPI. It exposes shared Skills for Coding and Kubernetes agents, plus proxied upstream MCP servers, through three URL paths: `/buc-coding/mcp` (coding skills), `/buc-kubernetes/mcp` (kubernetes skills), and `/buc-context7/mcp` (Context7 tools). A parent FastAPI app hosts all three FastMCP instances on distinct URL paths, enabling clients to select which set of tools they need.
 
-Built with FastMCP and deployed to Kubernetes, the server exposes prompts and skills through the MCP protocol's native Prompts primitive and the Skills feature (introduced in FastMCP 3.0.0). The Context7 proxy centralizes API key management — upstream server credentials are stored server-side and clients access proxied tools without individual API keys.
+Built with FastMCP and deployed to Kubernetes, the server serves skills through the MCP Skills extension (SEP-2640), so clients discover and load them from the server instead of installing copies locally (ADR-0004). The Context7 proxy centralizes API key management — upstream server credentials are stored server-side and clients access proxied tools without individual API keys.
 
 ## Goals
 
-- **Centralize prompt management** — One repo, one server, one place to find and share prompts.
-- **Prompts as code** — Prompts and skills are files in the git repo, versioned and reviewed via PRs.
+- **Centralize skill management** — One repo, one server, one place to find and share skills.
+- **Skills as code** — Skills are files in the git repo, versioned and reviewed via PRs.
 - **Selective tool enablement** — Clients point at a specific endpoint and receive only the relevant tools.
 - **Extensible multi-server platform** — New MCP servers can be mounted on distinct paths under the same FastAPI host without namespace collision.
 - **Centralized proxy credentials** — Upstream API keys stored server-side; clients access proxied tools without credentials.
 
 ## Non-Goals
 
-- Per-prompt versioning or rollback (the MCP server is versioned as a whole via releases).
+- Per-skill versioning or rollback (the MCP server is versioned as a whole via releases).
 - Authentication or authorization at the MCP layer (internal network only).
 - Serving non-Claude-Code MCP clients (may be supported later, not a design driver).
-- Prompt analytics, usage tracking, or A/B testing.
+- Skill analytics, usage tracking, or A/B testing.
 
 ## Architecture
 
@@ -28,10 +28,10 @@ Built with FastMCP and deployed to Kubernetes, the server exposes prompts and sk
                     │  FastAPI Parent App         │
                     │                             │
   Client ──────────►│  /buc-coding/mcp ───────────┼──► FastMCP "buc-coding"
-  picks endpoint    │     (prompts + skills)      │
+  picks endpoint    │     (skills/coding)         │
   (coding/k8s/ctx)  │                             │
                     │  /buc-kubernetes/mcp ───────┼──► FastMCP "buc-kubernetes"
-                    │     (prompts + skills)      │
+                    │     (skills/kubernetes)     │
                     │                             │
                     │  /buc-context7/mcp ─────────┼──► FastMCP "buc-context7"
                     │     │                       │
@@ -49,17 +49,19 @@ Built with FastMCP and deployed to Kubernetes, the server exposes prompts and sk
 | Component | Description |
 |---|---|
 | **FastAPI Parent App** | Hosts multiple FastMCP instances on distinct URL paths. |
-| **FastMCP "buc-coding"** | Serves prompts (FilesystemProvider) and skills (SkillsDirectoryProvider) for coding agents. |
-| **FastMCP "buc-kubernetes"** | Serves prompts (FilesystemProvider) and skills (SkillsDirectoryProvider) for kubernetes agents. |
+| **FastMCP "buc-coding"** | Serves every skill under `skills/coding/` through one `SkillsDirectoryProvider`. |
+| **FastMCP "buc-kubernetes"** | Serves every skill under `skills/kubernetes/` through one `SkillsDirectoryProvider`. |
 | **FastMCP "buc-context7"** | Proxies Context7 upstream via `create_proxy()` with `BearerAuth` (mounted when `CONTEXT7_API_KEY` is set). |
-| **Filesystem Provider** | FastMCP's built-in filesystem provider that loads prompts from local directories. |
-| **Skills Directory Provider** | FastMCP's skills provider that loads skill bundles from local directories. |
+| **Skills Directory Provider** | `fastmcp.skills.provider.SkillsDirectoryProvider` — registers the Skills extension, serves `skills/list` and `skills/get`, and exposes each skill's files as `skill://` resources. Validates the skill tree at construction, so an invalid folder fails startup. |
 | **ProxyClient** | Authenticated FastMCP client that forwards requests to upstream MCP server. |
 
 ## Content Model
 
-- `prompts/NAME.md` — Markdown file containing the prompt
-- `skills/NAME/SKILLS.md` — Standard Skills directory, containing the `SKILL.md` and additional resources (e.g. scripts)
+- `skills/<category>/<source>/<skill>/SKILL.md` — a Skill following the Agent Skills spec, plus any supporting files in the same folder
+  - **Skill Category** (`coding`, `kubernetes`) — the endpoint that serves the skill
+  - **Skill Source** (`mattpocock`, `dotai`, `anthropic`, `awsomeskills`, `buc`) — the upstream author or collection
+  - the leaf folder name equals the frontmatter `name:` and is unique across the whole repo
+- Skills refer to each other by bare name (`/swe-prd-next`) and to their own files by relative path (`resources/ADR-FORMAT.md`)
 
 ## Deployment
 
@@ -74,7 +76,7 @@ Built with FastMCP and deployed to Kubernetes, the server exposes prompts and sk
 
 ## Release Strategy
 
-The entire MCP server is versioned as a unit. Releases correspond to container image tags built from the main branch. There is no per-prompt versioning — the repo state at build time defines the content.
+The entire MCP server is versioned as a unit. Releases correspond to container image tags built from the main branch. There is no per-skill versioning — the repo state at build time defines the content.
 
 ## Operational Requirements
 
@@ -85,11 +87,11 @@ The server exposes health check endpoints for Kubernetes liveness and readiness 
 | Endpoint | Description |
 |---|---|
 | `/health/live` | Always returns `{"status": "ok"}` (200) |
-| `/health/ready` | Checks prompt/skill filesystem for coding and kubernetes servers; returns 503 if any check fails. Does NOT check proxy — proxy errors must not take down all endpoints. |
+| `/health/ready` | Checks that the coding and kubernetes FastMCP servers respond; returns 503 if any check fails. Does NOT check proxy — proxy errors must not take down all endpoints. |
 | `/health/context7/ready` | Dedicated proxy health check. Returns 200 with `{"status": "not configured"}` when `CONTEXT7_API_KEY` is absent. Returns 200 with `{"status": "ready"}` when upstream is reachable. Returns 503 with `{"status": "not ready"}` when upstream connection fails. |
 | `/metrics` | Prometheus-compatible metrics endpoint |
 
-The parent readiness probe (`/health/ready`) verifies that the coding and kubernetes servers' prompt/skill filesystems are loaded. Proxy errors are handled separately via `/health/context7/ready` to prevent them from affecting other endpoints.
+The parent readiness probe (`/health/ready`) verifies that the coding and kubernetes servers respond. It deliberately does not assert that specific skills exist. Proxy errors are handled separately via `/health/context7/ready` to prevent them from affecting other endpoints.
 
 ### Monitoring
 
@@ -104,8 +106,8 @@ Monitoring is a core requirement. The server must expose:
 
 Distribution of the MCP server endpoint to engineers is out of scope for this project. Clients connect to a specific endpoint path:
 
-- `/buc-coding/mcp` — Prompts and skills (coding)
-- `/buc-kubernetes/mcp` — Prompts and skills (kubernetes)
+- `/buc-coding/mcp` — Skills (coding); requires a client that supports the MCP Skills extension
+- `/buc-kubernetes/mcp` — Skills (kubernetes); requires a client that supports the MCP Skills extension
 - `/buc-context7/mcp` — Context7 tools (requires `CONTEXT7_API_KEY` to be configured on the server)
 
 ## Context7 Proxy Configuration

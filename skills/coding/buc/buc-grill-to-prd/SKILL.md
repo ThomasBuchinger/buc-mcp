@@ -1,5 +1,5 @@
 ---
-name: grill-to-prd
+name: buc-grill-to-prd
 description: Turn the current conversation context into a PRD save it to docs/prds/
 ---
 
@@ -43,15 +43,34 @@ This list of user stories should be extremely extensive and cover all aspects of
 
 ## Implementation Decisions
 
-A list of implementation decisions that were made. This can include:
+A list of implementation decisions that were made.This can include:
 
-- The modules that will be built/modified
-- The interfaces of those modules that will be modified
+- Existing modules/components that need to be modified
 - Technical clarifications from the developer
 - Architectural decisions
-- Schema changes
-- API contracts
 - Specific interactions
+
+Use natural language, you MUST NOT include code stubs, these will be outdated very quickly
+
+## Public Interface
+
+Describe the **public interface** foe each component. Include important classes and functions. You **MUST NOT** include any variables or other implementation details. ONLY the name of the classes and function signatures. This is the public interface of a component, it must remain stable. Include
+
+- Function signatures
+- Class/Object names. Full defintions ony get outdated, just record the Class name
+- API Contracts
+- Schema Changes. Make it very clear and explicit if you change the existing schema
+
+<public-interface-example>
+```golang
+
+struct CustomAppClient{}
+func NewCustomAppClient(url string, user string, pass string) *CustomAppClient {}
+func (*CustomAppClient) Login() error {}
+func (*CustomAppClient) FetchData(context.Context, RequestParams) (ApiResponse, error) {}
+func (*CustomAppClient) UpdateData(context.Context, RequestParams) (ApiResponse, error) {}
+```
+</public-interface-example>
 
 Do NOT include specific file paths or code snippets. They may end up being outdated very quickly.
 
@@ -65,9 +84,11 @@ A list of testing decisions that were made. Include:
 - Which modules will be tested
 - Prior art for the tests (i.e. similar types of tests in the codebase)
 
+Ensure you can test the user stories via the public interface. You MUST NOT rely on implementation details for testing. It makes the tests brittle
+
 ## Out of Scope
 
-A description of the things that are out of scope for this PRD.
+A description of the things that are out of scope for this PRD. Note anything that has beed defered to later
 
 ## Further Notes
 

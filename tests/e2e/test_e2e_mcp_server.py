@@ -1,7 +1,7 @@
 import pytest
 
 from e2e_actions import *
-from e2e_actions import read_prompt, read_resource
+from e2e_actions import read_resource, read_skill
 
 @pytest.mark.anyio
 async def test_e2e_proxy_reports_not_configured_without_api_key(e2e_http_client, monkeypatch):

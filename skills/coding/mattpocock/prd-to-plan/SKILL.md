@@ -1,5 +1,5 @@
 ---
-name: prd-to-plans
+name: prd-to-plan
 description: Break a plan, spec, or PRD into independently-grabbable implementation plans using tracer-bullet vertical slices. Use when user wants to convert a PRD or idea into implementation plans and break down the work into milestones.
 ---
 

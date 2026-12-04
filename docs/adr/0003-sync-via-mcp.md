@@ -1,3 +1,7 @@
+---
+status: deprecated by ADR-0004 (skill sync removed)
+---
+
 # Configuration Sync via MCP Resources, Not HTTP
 
 The sync script (`sync.sh`) fetches configuration files (skills, prompts, etc.) via MCP `resources/list` and `resources/read` calls, not by serving files on HTTP endpoints. Skills are already exposed as MCP resources through `SkillsDirectoryProvider`, so the sync script reuses that existing exposure.

@@ -57,8 +57,8 @@ def _render_markdown(text: str) -> str:
 
 def _discover_skills():
     skills_by_cat = {}
-    for skill_md in sorted(SKILLS_DIR.glob("*/*/SKILL.md")):
-        cat = skill_md.parent.parent.name
+    for skill_md in sorted(SKILLS_DIR.glob("*/*/*/SKILL.md")):
+        cat = skill_md.parent.parent.parent.name
         name = skill_md.parent.name
         skills_by_cat.setdefault(cat, []).append(name)
     return skills_by_cat
@@ -90,7 +90,7 @@ async def section_servers():
                     mounted.add(route.path)
                     break
 
-    known = ["buc-coding", "buc-kubernetes", "buc-skills", "buc-personal", "buc-context7"]
+    known = ["buc-coding", "buc-kubernetes", "buc-personal", "buc-context7"]
     rows = ""
     for name in known:
         path = f"/{name}"

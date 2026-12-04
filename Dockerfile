@@ -14,7 +14,6 @@ WORKDIR /app
 
 COPY --from=builder /app/.venv .venv
 COPY src/ src/
-COPY prompts/ prompts/
 COPY skills/ skills/
 COPY scripts/ scripts/
 COPY mcpconfigs/ mcpconfigs/

@@ -21,8 +21,6 @@ from src.mcp import (
     get_context7_api_key,
     kubernetes,
     kubernetes_app,
-    syncSkill,
-    syncSkill_app,
     mcp_personal,
     personal_app,
 )
@@ -39,7 +37,6 @@ app = FastAPI(
     lifespan=combine_lifespans(
         coding_app.lifespan,
         kubernetes_app.lifespan,
-        syncSkill_app.lifespan,
         context7_app.lifespan,
         personal_app.lifespan,
     )
@@ -47,14 +44,13 @@ app = FastAPI(
 app.add_middleware(ProxyMetricsMiddleware, server_name="context7")
 app.mount("/buc-coding", coding_app)
 app.mount("/buc-kubernetes", kubernetes_app)
-app.mount("/buc-skills", syncSkill_app)
 app.mount("/buc-personal", personal_app)
 
 if get_context7_api_key():
     app.mount("/buc-context7", context7_app)
 
 # Health + metrics on parent app
-register_health_routes(app, coding, kubernetes, syncSkill, context7, mcp_personal)
+register_health_routes(app, coding, kubernetes, context7, mcp_personal)
 register_metrics_route(app)
 
 # Landing page

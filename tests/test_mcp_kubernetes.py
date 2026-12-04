@@ -1,50 +1,31 @@
 import pytest
 from fastmcp import Client
+from fastmcp.skills.client import SkillsClientExtension
 
 from src.server import kubernetes
 
 
-@pytest.mark.anyio
-async def test_prompts_listed():
-    async with Client(kubernetes) as client:
-        prompts = await client.list_prompts()
-    names = [p.name for p in prompts]
-    assert "kubernetes_yaml" in names
+def skills_client():
+    return Client(kubernetes, extensions=[SkillsClientExtension()])
 
 
 @pytest.mark.anyio
-async def test_kubernetes_yaml_skill_is_accessible_as_popmpt():
-    async with Client(kubernetes) as client:
-        result = await client.get_prompt("kubernetes_yaml")
-    assert "kubernetes" in result.messages[0].content.text.lower()
-
-@pytest.mark.anyio
-async def test_prompt_is_extendable():
-    async with Client(kubernetes) as client:
-        result = await client.get_prompt(
-            "kubernetes_yaml",
-            {
-                "prompt": "the user can add additional stuff to the prompt, like the word foobar"
-            },
-        )
-    assert "foobar" in result.messages[0].content.text.lower()
+async def test_kubernetes_serves_its_skills():
+    async with skills_client() as client:
+        skills = await client.list_skills()
+    names = {skill.frontmatter.name for skill in skills}
+    assert "kubernetes-yaml" in names
 
 
 @pytest.mark.anyio
-async def test_skills_discovered():
-    async with Client(kubernetes) as client:
-        resources = await client.list_resources()
-    uris = [str(r.uri) for r in resources]
-    print(uris)
-    assert any("kubernetes-yaml" in uri for uri in uris)
+async def test_supporting_files_are_served():
+    async with skills_client() as client:
+        skill = await client.read_skill("skill://buc/kubernetes-yaml/SKILL.md")
+    assert skill.files["resources/deployment-ref.yaml"]
 
 
 @pytest.mark.anyio
-async def test_kubernetesyaml_skill_readable():
+async def test_kubernetes_exposes_a_tool():
     async with Client(kubernetes) as client:
-        resources = await client.list_resources()
-    uris = [str(r.uri) for r in resources]
-    kubernetesyaml_uri = next(uri for uri in uris if "kubernetes-yaml" in uri)
-    async with Client(kubernetes) as client:
-        content = await client.read_resource(kubernetesyaml_uri)
-    assert content
+        tools = await client.list_tools()
+    assert tools

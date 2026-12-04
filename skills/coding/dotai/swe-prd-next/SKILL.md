@@ -19,7 +19,7 @@ You are helping analyze an existing Product Requirements Document (PRD) to sugge
 5. **Present Recommendation** - Give clear rationale and wait for confirmation
 6. **Design Discussion** - If confirmed, dive into implementation design details
 7. **Implementation** - User implements the task
-8. **Update Progress** - Prompt user to run /swe-prd-update-decsions
+8. **Update Progress** - Prompt user to run /swe-prd-update-decisions
 
 ## Step 0: Context Awareness Check
 
@@ -28,7 +28,7 @@ You are helping analyze an existing Product Requirements Document (PRD) to sugge
 **Skip detection/analysis if recent conversation shows:**
 - **Recent PRD work discussed** - "We just worked on PRD 29", "Just completed PRD update", etc.
 - **Specific PRD mentioned** - "PRD #X", "MCP Prompts PRD", etc.
-- **PRD-specific commands used** - Recent use of `/swe-prd-update-decsions`, `/swe-prd-start` with specific PRD
+- **PRD-specific commands used** - Recent use of `/swe-prd-update-decisions`, `/swe-prd-start` with specific PRD
 - **Clear work context** - Discussion of specific features, tasks, or requirements for a known PRD
 
 **If context is clear:**
@@ -256,8 +256,8 @@ After the user completes the task implementation, output ONLY this message:
 
 **Task implementation complete.**
 
-To update PRD progress and commit your work, run `/swe-prd-update-decsions`.
+To update PRD progress and commit your work, run `/swe-prd-update-decisions`.
 
 ---
 
-Then STOP. Do not proceed further. The `/swe-prd-update-decsions` command handles PRD updates, progress tracking, and commits. This separation ensures proper workflow and avoids duplicate/conflicting updates.
+Then STOP. Do not proceed further. The `/swe-prd-update-decisions` command handles PRD updates, progress tracking, and commits. This separation ensures proper workflow and avoids duplicate/conflicting updates.
