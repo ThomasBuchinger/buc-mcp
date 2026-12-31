@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v1.1.0 (2026-12-31)
+
+### Chores
+
+- Remove Kanban tools, because backend was removed
+  ([`67a1fdd`](https://github.com/thomasbuchinger/buc-mcp/commit/67a1fdd1ea0a8c9efbefb1a243588021e4eed6d2))
+
+### Features
+
+- Update mattpocock skills
+  ([`7528ca1`](https://github.com/thomasbuchinger/buc-mcp/commit/7528ca1e60432a43cd29797b0d9cd3530584db8f))
+
+- Update mattpocock skills
+  ([`8f4fe19`](https://github.com/thomasbuchinger/buc-mcp/commit/8f4fe19af632e7c18f368781fe766b2c6024f179))
+
+- Update mattpocock skills
+  ([`17d1bb8`](https://github.com/thomasbuchinger/buc-mcp/commit/17d1bb8f4e3abf9bfae43c92839e26e5195895d8))
+
+
 ## v1.0.0 (2026-12-04)
 
 ### Features
