@@ -90,7 +90,7 @@ async def section_servers():
                     mounted.add(route.path)
                     break
 
-    known = ["buc-coding", "buc-kubernetes", "buc-personal", "buc-context7"]
+    known = ["buc-coding", "buc-kubernetes", "buc-context7"]
     rows = ""
     for name in known:
         path = f"/{name}"

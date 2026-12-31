@@ -71,20 +71,17 @@ def get_e2emcpclient(server_name: str = "buc-coding") -> Client:
     """Get a dedicated MCP client connected to a named buc-mcp sub-server.
 
     Args:
-        server_name: one of "buc-coding", "buc-kubernetes", "buc-personal",
-            or "buc-context7".
+        server_name: one of "buc-coding", "buc-kubernetes", or "buc-context7".
     """
     from src.mcp import (
         coding,
         context7,
         kubernetes,
-        mcp_personal,
     )
 
     servers = {
         "buc-coding": coding,
         "buc-kubernetes": kubernetes,
-        "buc-personal": mcp_personal,
         "buc-context7": context7,
     }
     if server_name not in servers:
