@@ -20,8 +20,8 @@ async def test_coding_serves_its_skills():
 @pytest.mark.anyio
 async def test_supporting_files_are_served():
     async with skills_client() as client:
-        skill = await client.read_skill("skill://mattpocock/grill-me/SKILL.md")
-    assert skill.files["resources/CONTEXT-FORMAT.md"]
+        skill = await client.read_skill("skill://mattpocock/domain-modeling/SKILL.md")
+    assert skill.files["GLOSSARY-FORMAT.md"]
 
 
 @pytest.mark.anyio
