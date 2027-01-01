@@ -75,7 +75,7 @@ PROXY_ERRORS = Counter(
 )
 
 
-def register_health_routes(app, coding, kubernetes, context7=None):
+def register_health_routes(app, coding, kubernetes, context7=None, personal=None):
     @app.get("/health/live")
     async def liveness() -> JSONResponse:
         return JSONResponse({"status": "ok"})
@@ -85,6 +85,7 @@ def register_health_routes(app, coding, kubernetes, context7=None):
         try:
             await coding.list_prompts()
             await kubernetes.list_prompts()
+            await personal.list_prompts()
             return JSONResponse({"status": "ready"})
         except Exception as e:
             return JSONResponse(

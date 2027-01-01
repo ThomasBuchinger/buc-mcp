@@ -28,6 +28,7 @@ def create_noop_tool(mcp):
 logger = logging.getLogger(__name__)
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SKILLS_DIR = ROOT_DIR / "skills"
+PERSONAL_SKILLS_DIR = ROOT_DIR / "skills" / "personal"
 
 # MCP Coding
 coding = FastMCP("buc-coding")
@@ -40,6 +41,12 @@ kubernetes = FastMCP("buc-kubernetes")
 kubernetes.add_provider(SkillsDirectoryProvider(SKILLS_DIR / "kubernetes", reload=False))
 kubernetes_app = kubernetes.http_app(stateless_http=False)
 create_noop_tool(kubernetes)
+
+# MCP personal
+personal = FastMCP("buc-personal")
+personal.add_provider(SkillsDirectoryProvider(PERSONAL_SKILLS_DIR, reload=False))
+personal_app = personal.http_app(stateless_http=False)
+create_noop_tool(personal)
 
 # MCP Context7 proxy
 context7 = FastMCP("buc-context7")
