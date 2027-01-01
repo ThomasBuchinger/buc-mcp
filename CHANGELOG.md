@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v1.2.0 (2027-01-01)
+
+### Chores
+
+- Revert grill-me skill to an older version
+  ([`2f1008e`](https://github.com/thomasbuchinger/buc-mcp/commit/2f1008e2881cd49c52e1c28bc2d24fa31f694d85))
+
+### Features
+
+- Add executive-assistant skill to buc-personal
+  ([`9b63a79`](https://github.com/thomasbuchinger/buc-mcp/commit/9b63a798ba25c27b4564a7e1df8e956fdb94d5a4))
+
+
 ## v1.1.0 (2026-12-31)
 
 ### Chores
